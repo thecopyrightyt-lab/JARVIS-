@@ -82,7 +82,7 @@
 
   async function ensureSession() {
     if (sessionId) {
-      const existing = await fetch('/api/sessions/' + encodeURIComponent(sessionId));
+      const existing = await fetch('/api/session', {headers: {'Authorization': 'Bearer ' + sessionId}});
       if (existing.ok) {
         const data = await existing.json();
         memoryEnabled = data.memory_enabled;
@@ -123,7 +123,8 @@
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message, language: 'en-IN', session_id: sessionId})
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionId},
+        body: JSON.stringify({message, language: 'en-IN'})
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Request failed');
@@ -171,7 +172,7 @@
       return;
     }
     try {
-      const response = await fetch('/api/sessions/' + encodeURIComponent(sessionId) + '/messages', {method: 'DELETE'});
+      const response = await fetch('/api/session' + '/messages', {method: 'DELETE'});
       if (!response.ok) throw new Error();
       messages.replaceChildren();
       addMessage('assistant', 'Conversation history cleared. Saved memory notes were kept.');
@@ -184,9 +185,9 @@
     try {
       await ensureSession();
       const next = !memoryEnabled;
-      const response = await fetch('/api/sessions/' + encodeURIComponent(sessionId) + '/memory', {
+      const response = await fetch('/api/session' + '/memory', {
         method: 'PATCH',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionId},
         body: JSON.stringify({enabled: next})
       });
       if (!response.ok) throw new Error();
@@ -206,9 +207,9 @@
     const note = window.prompt('What should JARVIS remember? Do not enter passwords or secrets.');
     if (!note || !note.trim()) return;
     try {
-      const response = await fetch('/api/sessions/' + encodeURIComponent(sessionId) + '/memory', {
+      const response = await fetch('/api/session' + '/memory', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionId},
         body: JSON.stringify({note: note.trim()})
       });
       if (!response.ok) throw new Error();
@@ -221,7 +222,7 @@
   document.getElementById('dataBtn').addEventListener('click', async () => {
     try {
       await ensureSession();
-      const response = await fetch('/api/sessions/' + encodeURIComponent(sessionId));
+      const response = await fetch('/api/session', {headers: {'Authorization': 'Bearer ' + sessionId}});
       if (!response.ok) throw new Error();
       const data = await response.json();
       const notes = data.memories.map(item => '- ' + item.note).join('\n');
@@ -235,7 +236,7 @@
     if (!window.confirm('Permanently delete this session, its conversation and all saved memory notes?')) return;
     if (!sessionId) return;
     try {
-      const response = await fetch('/api/sessions/' + encodeURIComponent(sessionId), {method: 'DELETE'});
+      const response = await fetch('/api/session', {method: 'DELETE', headers: {'Authorization': 'Bearer ' + sessionId}});
       if (!response.ok) throw new Error();
       localStorage.removeItem('jarvis_session_id');
       sessionId = '';
