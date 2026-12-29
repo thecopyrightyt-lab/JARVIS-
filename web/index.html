@@ -172,7 +172,7 @@
       return;
     }
     try {
-      const response = await fetch('/api/session' + '/messages', {method: 'DELETE'});
+      const response = await fetch('/api/session/messages', {method: 'DELETE', headers: {'Authorization': 'Bearer ' + sessionId}});
       if (!response.ok) throw new Error();
       messages.replaceChildren();
       addMessage('assistant', 'Conversation history cleared. Saved memory notes were kept.');
