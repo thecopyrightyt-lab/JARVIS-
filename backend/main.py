@@ -3,17 +3,21 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
+
+from backend.provider import ProviderNotConfigured, ProviderUnavailable, generate_reply
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = BASE_DIR / "web"
+load_dotenv(BASE_DIR / ".env")
 
 app = FastAPI(
     title="JARVIS Core API",
-    version="0.1.0",
+    version="0.2.0",
     description="A staged, permission-aware personal assistant foundation.",
 )
 
@@ -45,12 +49,10 @@ class ChatResponse(BaseModel):
 
 
 @app.get("/", include_in_schema=False)
-def home() -> FileResponse:
+def home() -> FileResponse | HTMLResponse:
     index_file = WEB_DIR / "index.html"
     if index_file.exists():
         return FileResponse(index_file)
-    # Keep the API usable before the web client is added.
-    from fastapi.responses import HTMLResponse
     return HTMLResponse("<h1>JARVIS Core</h1><p>API is running. Visit /docs.</p>")
 
 
@@ -59,19 +61,23 @@ def health() -> dict[str, str | bool]:
     return {
         "status": "ok",
         "service": "jarvis-core",
-        "ai_configured": bool(os.getenv("OPENAI_API_KEY")),
-        "ai_adapter_implemented": False,
+        "ai_configured": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+        "ai_adapter_implemented": True,
     }
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-def chat(payload: ChatRequest) -> ChatResponse:
-    # A real provider adapter will be added only with server-side key handling,
-    # timeouts, error handling, and tests. A key by itself is not an integration.
-    return ChatResponse(
-        reply=(
-            "I received your message. The JARVIS API is running, "
-            "but live AI responses are not connected yet."
-        ),
-        mode="setup",
-    )
+async def chat(payload: ChatRequest) -> ChatResponse:
+    try:
+        reply = await generate_reply(payload.message, payload.language)
+        return ChatResponse(reply=reply, mode="live")
+    except ProviderNotConfigured:
+        return ChatResponse(
+            reply="The JARVIS core is online, but its AI provider key has not been configured on the server yet.",
+            mode="setup",
+        )
+    except ProviderUnavailable:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service is temporarily unavailable. Please try again shortly.",
+        ) from None
