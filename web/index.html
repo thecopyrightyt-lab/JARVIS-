@@ -31,6 +31,7 @@
     .composer{display:flex;gap:8px;padding:12px;border-top:1px solid #1c4658}.composer input{min-width:0;flex:1;background:#06121c;border:1px solid #286174;border-radius:10px;padding:12px;color:var(--text);outline:none}.composer input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #62e8f522}
     button{border:1px solid #32859a;border-radius:10px;background:linear-gradient(135deg,#16485b,#0d2a3a);color:#dffcff;padding:10px 13px;font:inherit;cursor:pointer}button:hover{border-color:var(--cyan);filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}
     .actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}.actions button{font-size:12px}.notice{margin:16px 18px 18px;padding:12px;border-left:3px solid var(--amber);background:#342a172b;color:#d8c69e;font-size:12px}
+    .auth-panel{padding:16px;border-bottom:1px solid #1c4658}.auth-panel h2{margin:0;color:var(--cyan);font-size:16px;letter-spacing:.08em}.auth-panel p{color:var(--muted);font-size:12px}.auth-panel form{display:grid;gap:9px}.auth-panel input{width:100%;background:#06121c;border:1px solid #286174;border-radius:10px;padding:12px;color:var(--text)}.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.auth-actions button,#accountBar button{font-size:12px}#accountBar{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;color:var(--cyan);font-size:12px}#accountBar[hidden]{display:none}.auth-error{color:#ff9b9b!important;min-height:16px}#chatForm:has(input:disabled){opacity:.55}
     .footer{color:#668894;text-align:center;font-size:11px;padding:20px 0 0;letter-spacing:.08em}
     @media(max-width:760px){.shell{padding:14px 12px 24px}main{grid-template-columns:1fr;gap:12px}.hero{min-height:330px}.orb{width:190px;margin:8px auto 18px}.chat{height:390px}.status{font-size:10px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
@@ -59,198 +60,27 @@
 </div>
 <script>
 (() => {
-  const messages = document.getElementById('messages');
-  const form = document.getElementById('chatForm');
-  const input = document.getElementById('messageInput');
-  const send = document.getElementById('sendBtn');
-  const connection = document.getElementById('connection');
-  let recognition = null;
-  let sessionId = localStorage.getItem('jarvis_session_id') || '';
-  let memoryEnabled = false;
-
-  function addMessage(role, text) {
-    const item = document.createElement('div');
-    item.className = 'msg ' + role;
-    const label = document.createElement('small');
-    label.textContent = role === 'user' ? 'YOU' : 'JARVIS';
-    const body = document.createElement('span');
-    body.textContent = text;
-    item.append(label, body);
-    messages.appendChild(item);
-    messages.scrollTop = messages.scrollHeight;
-  }
-
-  async function ensureSession() {
-    if (sessionId) {
-      const existing = await fetch('/api/session', {headers: {'Authorization': 'Bearer ' + sessionId}});
-      if (existing.ok) {
-        const data = await existing.json();
-        memoryEnabled = data.memory_enabled;
-        document.getElementById('memoryBtn').textContent = memoryEnabled ? 'Disable memory' : 'Enable memory';
-        messages.replaceChildren();
-        data.messages.forEach(item => addMessage(item.role, item.content));
-        return;
-      }
-    }
-    const response = await fetch('/api/sessions', {method: 'POST'});
-    if (!response.ok) throw new Error('Could not create session');
-    const data = await response.json();
-    sessionId = data.session_id;
-    memoryEnabled = false;
-    localStorage.setItem('jarvis_session_id', sessionId);
-  }
-
-  async function checkHealth() {
-    try {
-      const response = await fetch('/health');
-      if (!response.ok) throw new Error('API unavailable');
-      const data = await response.json();
-      connection.textContent = data.status === 'ok' ? 'CORE STATUS: ONLINE' : 'CORE STATUS: LIMITED';
-    } catch (_) {
-      connection.textContent = 'CORE STATUS: OFFLINE';
-    }
-  }
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const message = input.value.trim();
-    if (!message || send.disabled) return;
-    addMessage('user', message);
-    input.value = '';
-    send.disabled = true;
-    try {
-      await ensureSession();
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionId},
-        body: JSON.stringify({message, language: 'en-IN'})
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || 'Request failed');
-      addMessage('assistant', data.reply || 'The service returned an empty response.');
-      if ('speechSynthesis' in window && data.reply) {
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
-      }
-    } catch (_) {
-      addMessage('assistant', 'I could not reach the JARVIS API. Please check that the backend is running and try again.');
-    } finally {
-      send.disabled = false;
-      input.focus();
-    }
-  });
-
-  document.getElementById('voiceBtn').addEventListener('click', () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      addMessage('assistant', 'Speech recognition is not supported in this browser. You can still type your message.');
-      return;
-    }
-    if (recognition) recognition.stop();
-    recognition = new SpeechRecognition();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      input.value = event.results[0][0].transcript;
-      input.focus();
-    };
-    recognition.onerror = () => addMessage('assistant', 'Microphone input was unavailable or permission was denied.');
-    recognition.start();
-  });
-
-  document.getElementById('stopBtn').addEventListener('click', () => {
-    if (recognition) recognition.stop();
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  });
-
-  document.getElementById('clearBtn').addEventListener('click', async () => {
-    if (!sessionId) {
-      messages.replaceChildren();
-      addMessage('assistant', 'No saved conversation in this session.');
-      return;
-    }
-    try {
-      const response = await fetch('/api/session/messages', {method: 'DELETE', headers: {'Authorization': 'Bearer ' + sessionId}});
-      if (!response.ok) throw new Error();
-      messages.replaceChildren();
-      addMessage('assistant', 'Conversation history cleared. Saved memory notes were kept.');
-    } catch (_) {
-      addMessage('assistant', 'I could not clear the saved conversation.');
-    }
-  });
-
-  document.getElementById('memoryBtn').addEventListener('click', async () => {
-    try {
-      await ensureSession();
-      const next = !memoryEnabled;
-      const response = await fetch('/api/session' + '/memory', {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionId},
-        body: JSON.stringify({enabled: next})
-      });
-      if (!response.ok) throw new Error();
-      memoryEnabled = next;
-      document.getElementById('memoryBtn').textContent = memoryEnabled ? 'Disable memory' : 'Enable memory';
-      addMessage('assistant', memoryEnabled ? 'Persistent memory is enabled. I will only save notes when you explicitly ask.' : 'Persistent memory is disabled and saved notes were cleared.');
-    } catch (_) {
-      addMessage('assistant', 'I could not update the memory setting.');
-    }
-  });
-
-  document.getElementById('saveMemoryBtn').addEventListener('click', async () => {
-    if (!memoryEnabled) {
-      addMessage('assistant', 'Enable memory first.');
-      return;
-    }
-    const note = window.prompt('What should JARVIS remember? Do not enter passwords or secrets.');
-    if (!note || !note.trim()) return;
-    try {
-      const response = await fetch('/api/session' + '/memory', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionId},
-        body: JSON.stringify({note: note.trim()})
-      });
-      if (!response.ok) throw new Error();
-      addMessage('assistant', 'Your note was saved to this session memory.');
-    } catch (_) {
-      addMessage('assistant', 'I could not save that memory note.');
-    }
-  });
-
-  document.getElementById('dataBtn').addEventListener('click', async () => {
-    try {
-      await ensureSession();
-      const response = await fetch('/api/session', {headers: {'Authorization': 'Bearer ' + sessionId}});
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      const notes = data.memories.map(item => '- ' + item.note).join('\n');
-      window.alert('Memory: ' + (data.memory_enabled ? 'ON' : 'OFF') + '\nSaved notes:\n' + (notes || '(none)') + '\nConversation messages: ' + data.messages.length);
-    } catch (_) {
-      addMessage('assistant', 'I could not load your saved data.');
-    }
-  });
-
-  document.getElementById('deleteDataBtn').addEventListener('click', async () => {
-    if (!window.confirm('Permanently delete this session, its conversation and all saved memory notes?')) return;
-    if (!sessionId) return;
-    try {
-      const response = await fetch('/api/session', {method: 'DELETE', headers: {'Authorization': 'Bearer ' + sessionId}});
-      if (!response.ok) throw new Error();
-      localStorage.removeItem('jarvis_session_id');
-      sessionId = '';
-      memoryEnabled = false;
-      messages.replaceChildren();
-      addMessage('assistant', 'Your session data was deleted. A new session will be created when you send another message.');
-      document.getElementById('memoryBtn').textContent = 'Enable memory';
-    } catch (_) {
-      addMessage('assistant', 'I could not delete your session data.');
-    }
-  });
-
-  checkHealth();
-  ensureSession().catch(() => { connection.textContent = 'CORE STATUS: LIMITED'; });
+ const $=id=>document.getElementById(id);
+ const messages=$('messages'),form=$('chatForm'),input=$('messageInput'),send=$('sendBtn'),connection=$('connection');
+ let recognition=null,memoryEnabled=false,authMode='login',authenticated=false;
+ function addMessage(role,text){const item=document.createElement('div');item.className='msg '+role;const label=document.createElement('small');label.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('span');body.textContent=text;item.append(label,body);messages.appendChild(item);messages.scrollTop=messages.scrollHeight;}
+ function setAuth(on,email=''){authenticated=on;$('authPanel').hidden=on;$('accountBar').hidden=!on;$('accountEmail').textContent=email;$('chatForm').querySelector('input').disabled=!on;send.disabled=!on;document.querySelectorAll('.actions button').forEach(b=>b.disabled=!on);}
+ async function request(path,options={}){const response=await fetch(path,{...options,credentials:'same-origin',headers:{...(options.headers||{})}});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.detail||'Request failed');return data;}
+ async function loadSession(){const me=await request('/api/auth/me');setAuth(true,me.user.email);const data=await request('/api/session');memoryEnabled=data.memory_enabled;$('memoryBtn').textContent=memoryEnabled?'Disable memory':'Enable memory';messages.replaceChildren();data.messages.forEach(x=>addMessage(x.role,x.content));}
+ async function checkHealth(){try{const data=await request('/health');connection.textContent=data.status==='ok'?'CORE STATUS: ONLINE':'CORE STATUS: LIMITED';}catch(_){connection.textContent='CORE STATUS: OFFLINE';}}
+ $('authToggle').addEventListener('click',()=>{authMode=authMode==='login'?'register':'login';$('authSubmit').textContent=authMode==='login'?'Sign in':'Create account';$('authToggle').textContent=authMode==='login'?'Create account':'Back to sign in';$('authHint').textContent=authMode==='login'?'Sign in to your private JARVIS account.':'Create an account with a password of at least 12 characters.';$('authPassword').autocomplete=authMode==='login'?'current-password':'new-password';$('authError').textContent='';});
+ $('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authError').textContent='';const button=$('authSubmit');button.disabled=true;try{const data=await request('/api/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('authEmail').value.trim(),password:$('authPassword').value})});await loadSession();$('authPassword').value='';messages.replaceChildren();addMessage('assistant',authMode==='register'?'Your private JARVIS account is ready. How may I help?':'Welcome back. I am online and ready.');}catch(err){$('authError').textContent=err.message;}finally{button.disabled=false;}});
+ $('googleSignIn').addEventListener('click',()=>{window.location.href='/api/auth/google';});
+ $('logoutBtn').addEventListener('click',async()=>{try{await request('/api/auth/logout',{method:'POST'});}catch(_){}setAuth(false);messages.replaceChildren();addMessage('assistant','You have signed out securely.');});
+ form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||send.disabled||!authenticated)return;addMessage('user',message);input.value='';send.disabled=true;try{const data=await request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,language:'en-IN'})});addMessage('assistant',data.reply||'The service returned an empty response.');if('speechSynthesis'in window&&data.reply){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));}}catch(err){addMessage('assistant',err.message||'I could not reach the JARVIS API.');}finally{send.disabled=false;input.focus();}});
+ $('voiceBtn').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){addMessage('assistant','Speech recognition is not supported in this browser. You can still type.');return;}if(recognition)recognition.stop();recognition=new SR();recognition.lang='en-IN';recognition.interimResults=false;recognition.onresult=e=>{input.value=e.results[0][0].transcript;input.focus();};recognition.onerror=()=>addMessage('assistant','Microphone input was unavailable or permission was denied.');recognition.start();});
+ $('stopBtn').addEventListener('click',()=>{if(recognition)recognition.stop();if('speechSynthesis'in window)speechSynthesis.cancel();});
+ $('clearBtn').addEventListener('click',async()=>{try{await request('/api/session/messages',{method:'DELETE'});messages.replaceChildren();addMessage('assistant','Conversation history cleared. Saved memory notes were kept.');}catch(err){addMessage('assistant',err.message);}});
+ $('memoryBtn').addEventListener('click',async()=>{try{const next=!memoryEnabled;await request('/api/session/memory',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:next})});memoryEnabled=next;$('memoryBtn').textContent=memoryEnabled?'Disable memory':'Enable memory';addMessage('assistant',memoryEnabled?'Persistent memory is enabled. I will only save notes when you explicitly ask.':'Persistent memory is disabled and saved notes were cleared.');}catch(err){addMessage('assistant',err.message);}});
+ $('saveMemoryBtn').addEventListener('click',async()=>{if(!memoryEnabled){addMessage('assistant','Enable memory first.');return;}const note=prompt('What should JARVIS remember? Do not enter passwords or secrets.');if(!note||!note.trim())return;try{await request('/api/session/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:note.trim()})});addMessage('assistant','Your note was saved to your account memory.');}catch(err){addMessage('assistant',err.message);}});
+ $('dataBtn').addEventListener('click',async()=>{try{const data=await request('/api/session');const notes=data.memories.map(x=>'- '+x.note).join('\n');alert('Memory: '+(data.memory_enabled?'ON':'OFF')+'\nSaved notes:\n'+(notes||'(none)')+'\nConversation messages: '+data.messages.length);}catch(err){addMessage('assistant',err.message);}});
+ $('deleteDataBtn').addEventListener('click',async()=>{if(!confirm('Permanently delete this account session, its conversation and all saved memory notes?'))return;try{await request('/api/session',{method:'DELETE'});setAuth(false);messages.replaceChildren();addMessage('assistant','Your current session and its data were deleted.');}catch(err){addMessage('assistant',err.message);}});
+ checkHealth();loadSession().catch(()=>setAuth(false));
 })();
 </script>
 </body>
