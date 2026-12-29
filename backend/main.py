@@ -119,7 +119,7 @@ def remove_memory(session_id: str, memory_id: int) -> dict[str, bool]:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
-@app.delete("/api/sessions/{session_id}")
+@app.delete("/api/sessions/{session_id}/messages")\ndef clear_messages(session_id: str) -> dict[str, bool]:\n    try:\n        store.clear_history(session_id)\n        return {"cleared": True}\n    except KeyError:\n        raise HTTPException(status_code=404, detail="Session not found.") from None\n\n\n@app.delete("/api/sessions/{session_id}")
 def remove_session(session_id: str) -> dict[str, bool]:
     try:
         store.delete_session(session_id)
