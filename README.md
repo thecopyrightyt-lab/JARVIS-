@@ -19,7 +19,7 @@ A personal AI assistant inspired by the helpful, conversational interface of JAR
 
 **This is a development prototype, not a deployed public product.** There is currently no production app URL or Android APK. Do not use it for sensitive information or unattended actions.
 
-The current session credential is stored in browser local storage and is passed in API URL paths. There is no account login, robust per-user identity, production-grade authorization, distributed rate limiting, usage budget, or production database setup yet. A public deployment with a paid provider key would be vulnerable to abuse. Do not add a real API key to this public repository or deploy the current prototype as a public paid-API service.
+The prototype session credential is stored in browser local storage and sent in an Authorization header. This reduces URL leakage but is not a substitute for real account authentication. There is no account login, robust per-user identity, production-grade authorization, distributed rate limiting, usage budget, or production database setup yet. A public deployment with a paid provider key would be vulnerable to abuse. Do not add a real API key to this public repository or deploy the current prototype as a public paid-API service.
 
 ## Run locally
 
