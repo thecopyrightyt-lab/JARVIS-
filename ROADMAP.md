@@ -11,12 +11,12 @@
 - [x] Add request timeout and safe upstream error handling
 - [ ] Configure provider credentials in a private server environment
 - [ ] Add authentication, per-user isolation, rate limits, and usage budgets
-- [x] Add prototype session history with bounded context
+- [ ] Add prototype session history with bounded context
 - [ ] Add streaming responses and robust retry policy
 - [ ] Add speech-to-text and text-to-speech improvements for English (India) and Hindi
 
 ## Memory and autonomy
-- [x] Add prototype opt-in memory notes with inspect/delete controls
+- [ ] Add prototype opt-in memory notes with inspect/delete controls
 - [ ] Add authenticated, account-scoped memory and export controls
 - [ ] Add task planner with scoped permissions
 - [ ] Require confirmation for external side effects
