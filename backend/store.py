@@ -4,8 +4,9 @@ import hashlib
 import os
 import secrets
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "jarvis.sqlite3"
 
@@ -17,6 +18,19 @@ def _connect() -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db
+
+
+@contextmanager
+def _database() -> Iterator[sqlite3.Connection]:
+    db = _connect()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 def initialize() -> None:
@@ -47,10 +61,10 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def _database():\n    db = _connect()\n    try:\n        yield db\n        db.commit()\n    except Exception:\n        db.rollback()\n        raise\n    finally:\n        db.close()\n\n\ndef create_session() -> str:
+def create_session() -> str:
     initialize()
     token = secrets.token_urlsafe(32)
-    with _connect() as db:
+    with _database() as db:
         db.execute("INSERT INTO sessions(token_hash) VALUES (?)", (_hash(token),))
     return token
 
@@ -63,7 +77,7 @@ def _require_session(db: sqlite3.Connection, token: str) -> str:
 
 
 def get_session(token: str) -> dict[str, Any]:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         session = db.execute(
             "SELECT memory_enabled, created_at FROM sessions WHERE token_hash = ?", (digest,)
@@ -85,7 +99,7 @@ def get_session(token: str) -> dict[str, Any]:
 
 
 def set_memory(token: str, enabled: bool) -> None:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         db.execute("UPDATE sessions SET memory_enabled = ? WHERE token_hash = ?", (int(enabled), digest))
         if not enabled:
@@ -93,7 +107,7 @@ def set_memory(token: str, enabled: bool) -> None:
 
 
 def add_memory(token: str, note: str) -> int:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         row = db.execute("SELECT memory_enabled FROM sessions WHERE token_hash = ?", (digest,)).fetchone()
         if not row["memory_enabled"]:
@@ -103,13 +117,13 @@ def add_memory(token: str, note: str) -> int:
 
 
 def delete_memory(token: str, memory_id: int) -> None:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         db.execute("DELETE FROM memories WHERE token_hash = ? AND id = ?", (digest, memory_id))
 
 
 def history_for_chat(token: str, limit: int = 20) -> tuple[list[dict[str, str]], list[str]]:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         rows = db.execute(
             "SELECT role, content FROM messages WHERE token_hash = ? ORDER BY id DESC LIMIT ?",
@@ -130,7 +144,7 @@ def history_for_chat(token: str, limit: int = 20) -> tuple[list[dict[str, str]],
 
 
 def add_message(token: str, role: str, content: str) -> None:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         db.execute(
             "INSERT INTO messages(token_hash, role, content) VALUES (?, ?, ?)",
@@ -138,8 +152,13 @@ def add_message(token: str, role: str, content: str) -> None:
         )
 
 
+def clear_history(token: str) -> None:
+    with _database() as db:
+        digest = _require_session(db, token)
+        db.execute("DELETE FROM messages WHERE token_hash = ?", (digest,))
+
+
 def delete_session(token: str) -> None:
-    with _connect() as db:
+    with _database() as db:
         digest = _require_session(db, token)
         db.execute("DELETE FROM sessions WHERE token_hash = ?", (digest,))
-\n\ndef clear_history(token: str) -> None:\n    with _database() as db:\n        digest = _require_session(db, token)\n        db.execute("DELETE FROM messages WHERE token_hash = ?", (digest,))\n
