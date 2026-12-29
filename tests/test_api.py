@@ -95,3 +95,12 @@ def test_chat_hides_provider_failure_details(monkeypatch):
     response = client.post("/api/chat", json={"message": "Hello", "session_id": new_session()})
     assert response.status_code == 502
     assert "sensitive upstream detail" not in response.text
+
+
+def test_clear_history_keeps_session_and_memory():
+    session_id = new_session()
+    store.add_message(session_id, "user", "temporary chat")
+    response = client.delete(f"/api/sessions/{session_id}/messages")
+    assert response.status_code == 200
+    data = client.get(f"/api/sessions/{session_id}").json()
+    assert data["messages"] == []
