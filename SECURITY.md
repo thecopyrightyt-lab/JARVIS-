@@ -11,8 +11,8 @@ Please do not publish credentials, private user data, or exploit details in publ
 ## Current security limitations
 
 - There is no user login or verified account identity.
-- Session tokens are bearer credentials stored in browser local storage and currently included in API URL paths. URL paths can appear in logs and browser history.
-- Session possession is the only access control for the prototype's conversation and memory endpoints.
+- Session tokens are bearer credentials stored in browser local storage and sent in Authorization headers. This reduces URL and browser-history leakage, but anyone who obtains a token can still act as that session.
+- Session possession is the only access control for the prototype's conversation and memory endpoints; there is no verified account identity or account recovery.
 - There is no production-grade rate limiting, abuse detection, per-user usage budget, or account recovery.
 - SQLite is suitable for local development but has not been configured with production persistence, backups, or recovery.
 - Production HTTPS, strict deployment CORS, monitoring, and operational alerting are not yet configured.
