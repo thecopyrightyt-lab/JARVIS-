@@ -50,3 +50,11 @@ Set `OPENAI_API_KEY` as a server-side environment variable. Optionally set `OPEN
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) for release gates. Milestones are marked complete only after implementation and tests are verified.
+
+## JARVIS character experience (in progress)
+
+- The interface now includes a male/female character selector and remembers the choice on that device.
+- Character presentation has idle, thinking, speaking, and empathy-style visual states; speech synthesis drives the speaking state.
+- Add the original user-approved character artwork at `web/assets/jarvis-male.png` and `web/assets/jarvis-female.png`. Until those exact image files are added, the interface displays a designed fallback rather than substituting unrelated artwork.
+- Current CSS motion is a lightweight visual effect, not true facial performance capture: accurate phoneme-level lip-sync, independent eye blinking, hair physics, and expressive facial animation still require rigged/segmented character assets or a suitable real-time avatar animation pipeline.
+- The assistant can respond empathetically through its language and context, but it does not experience human emotions or consciousness.
