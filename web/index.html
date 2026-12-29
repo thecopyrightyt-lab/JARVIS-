@@ -50,9 +50,9 @@
       <div class="section-head"><strong>COMMUNICATION CHANNEL</strong><span class="sub">TEXT / VOICE</span></div>
       <div class="chat"><div class="messages" id="messages" aria-live="polite"><div class="msg assistant"><small>JARVIS • SYSTEM</small>Good evening. The interface is online. I can receive messages, but the live AI brain has not yet been connected.</div></div>
         <form class="composer" id="chatForm"><input id="messageInput" maxlength="8000" autocomplete="off" placeholder="Type a message…" aria-label="Message to JARVIS" required><button id="sendBtn" type="submit">Send</button></form>
-        <div class="actions"><button id="voiceBtn" type="button">🎙 Speak</button><button id="stopBtn" type="button">■ Stop voice</button><button id="clearBtn" type="button">Clear chat</button></div>
+        <div class="actions"><button id="voiceBtn" type="button">🎙 Speak</button><button id="stopBtn" type="button">■ Stop voice</button><button id="clearBtn" type="button">Clear chat</button><button id="memoryBtn" type="button">Enable memory</button><button id="saveMemoryBtn" type="button">Save a memory</button><button id="dataBtn" type="button">View saved data</button><button id="deleteDataBtn" type="button">Delete my data</button></div>
       </div>
-      <div class="notice">Prototype mode: messages currently reach the project API placeholder, not a live AI model. Microphone access is browser-controlled and only starts when you press Speak.</div>
+      <div class="notice">Prototype mode: the AI provider still needs server configuration. Conversations are saved to this browser session. Persistent memory is off until you enable it; saved notes are explicit and can be deleted. This prototype has no account login, so do not store sensitive information.</div>
     </section>
   </main>
   <div class="footer">JARVIS CORE • BUILD 0.2 • PRIVATE DATA AND API KEYS DO NOT BELONG IN THIS PUBLIC REPOSITORY</div>
@@ -64,7 +64,7 @@
   const input = document.getElementById('messageInput');
   const send = document.getElementById('sendBtn');
   const connection = document.getElementById('connection');
-  let recognition = null;
+  let recognition = null;\n  let sessionId = localStorage.getItem('jarvis_session_id') || '';\n  let memoryEnabled = false;\n\n  async function ensureSession() {\n    if (sessionId) {\n      const existing = await fetch('/api/sessions/' + encodeURIComponent(sessionId));\n      if (existing.ok) {\n        const data = await existing.json();\n        memoryEnabled = data.memory_enabled;\n        document.getElementById('memoryBtn').textContent = memoryEnabled ? 'Disable memory' : 'Enable memory';\n        messages.replaceChildren();\n        data.messages.forEach(item => addMessage(item.role, item.content));\n        return;\n      }\n    }\n    const response = await fetch('/api/sessions', {method:'POST'});\n    if (!response.ok) throw new Error('Could not create session');\n    const data = await response.json();\n    sessionId = data.session_id;\n    localStorage.setItem('jarvis_session_id', sessionId);\n  }
 
   function addMessage(role, text) {
     const item = document.createElement('div');
