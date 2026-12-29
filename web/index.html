@@ -139,9 +139,14 @@
     if (recognition) recognition.stop();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   });
-  document.getElementById('clearBtn').addEventListener('click', () => {
-    messages.replaceChildren();
-    addMessage('assistant', 'Conversation cleared from this page.');
+  document.getElementById('clearBtn').addEventListener('click', async () => {
+    if (!sessionId) { messages.replaceChildren(); addMessage('assistant', 'No saved conversation in this session.'); return; }
+    try {
+      const response = await fetch('/api/sessions/' + encodeURIComponent(sessionId) + '/messages', {method:'DELETE'});
+      if (!response.ok) throw new Error();
+      messages.replaceChildren();
+      addMessage('assistant', 'Conversation history cleared. Saved memory notes were kept.');
+    } catch (_) { addMessage('assistant', 'I could not clear the saved conversation.'); }
   });
   checkHealth();
 })();
