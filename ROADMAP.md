@@ -28,7 +28,7 @@ This roadmap separates prototype functionality from production readiness. A feat
 
 ## Memory and autonomy
 - [x] Add prototype opt-in memory notes with inspect/delete controls
-- [ ] Add authenticated, account-scoped memory and export controls
+- [x] Add authenticated, account-scoped memory controls\n- [ ] Add account-wide export and deletion controls
 - [ ] Add task planner with scoped permissions
 - [ ] Require confirmation for external side effects
 - [ ] Add auditable action history and cancellation where possible
@@ -48,4 +48,4 @@ This roadmap separates prototype functionality from production readiness. A feat
 
 ## Current release decision
 
-**Not ready to deploy publicly.** The prototype session token is a bearer credential stored in browser local storage and sent in Authorization headers. There is no real user authentication, production-grade authorization, distributed rate limiting, or production persistence. Keep the API key out of the public repository and do not deploy the current prototype as a public paid-API service.
+**Not ready to deploy publicly.** Account authentication is now implemented in code, but CI/end-to-end verification and Google OAuth credential setup remain pending. Distributed rate limiting, usage budgets, production persistence, backups, monitoring, and security review are still release blockers. Keep the API key out of the public repository.
