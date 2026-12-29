@@ -18,7 +18,8 @@ This roadmap separates prototype functionality from production readiness. A feat
 
 ## Identity, privacy, and reliability — release blockers
 - [ ] Add real authentication and account-scoped authorization
-- [ ] Remove bearer credentials from URL paths and use secure authorization transport
+- [x] Move session bearer credentials out of URL paths and into Authorization headers
+- [ ] Replace prototype bearer sessions with real authentication and account-scoped authorization
 - [ ] Add distributed rate limits, abuse protection, and per-account usage budgets
 - [ ] Add production database persistence, backups, retention, and recovery tests
 - [ ] Add authenticated memory, export, and account-level deletion controls
@@ -47,4 +48,4 @@ This roadmap separates prototype functionality from production readiness. A feat
 
 ## Current release decision
 
-**Not ready to deploy publicly.** The current session token is a bearer credential stored in browser local storage and passed in URL paths. There is no real user authentication, production-grade authorization, distributed rate limiting, or production persistence. Keep the API key out of the public repository and do not deploy the current prototype as a public paid-API service.
+**Not ready to deploy publicly.** The prototype session token is a bearer credential stored in browser local storage and sent in Authorization headers. There is no real user authentication, production-grade authorization, distributed rate limiting, or production persistence. Keep the API key out of the public repository and do not deploy the current prototype as a public paid-API service.
