@@ -20,7 +20,7 @@ def _connect() -> sqlite3.Connection:
 
 
 def initialize() -> None:
-    with _connect() as db:
+    with _database() as db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY,
@@ -47,7 +47,7 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_session() -> str:
+def _database():\n    db = _connect()\n    try:\n        yield db\n        db.commit()\n    except Exception:\n        db.rollback()\n        raise\n    finally:\n        db.close()\n\n\ndef create_session() -> str:
     initialize()
     token = secrets.token_urlsafe(32)
     with _connect() as db:
@@ -142,3 +142,4 @@ def delete_session(token: str) -> None:
     with _connect() as db:
         digest = _require_session(db, token)
         db.execute("DELETE FROM sessions WHERE token_hash = ?", (digest,))
+\n\ndef clear_history(token: str) -> None:\n    with _database() as db:\n        digest = _require_session(db, token)\n        db.execute("DELETE FROM messages WHERE token_hash = ?", (digest,))\n
