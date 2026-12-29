@@ -48,6 +48,18 @@
       <p class="sub" style="margin-top:18px">SYSTEM INTERFACE • PROTOTYPE</p>
     </section>
     <section class="panel">
+      <div class="auth-panel" id="authPanel">
+        <h2>Secure access</h2>
+        <p id="authHint">Sign in or create your private JARVIS account.</p>
+        <form id="authForm">
+          <input id="authEmail" type="email" maxlength="254" autocomplete="email" placeholder="Email address" required>
+          <input id="authPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" placeholder="Password (12+ characters)" required>
+          <button id="authSubmit" type="submit">Sign in</button>
+        </form>
+        <div class="auth-actions"><button id="authToggle" type="button">Create account</button><button id="googleSignIn" type="button">Continue with Google</button></div>
+        <p class="auth-error" id="authError" role="alert"></p>
+      </div>
+      <div id="accountBar" hidden><span id="accountEmail"></span><button id="logoutBtn" type="button">Sign out</button></div>
       <div class="section-head"><strong>COMMUNICATION CHANNEL</strong><span class="sub">TEXT / VOICE</span></div>
       <div class="chat"><div class="messages" id="messages" aria-live="polite"><div class="msg assistant"><small>JARVIS • SYSTEM</small>Good evening. The interface is online. I can receive messages, but the live AI brain has not yet been connected.</div></div>
         <form class="composer" id="chatForm"><input id="messageInput" maxlength="8000" autocomplete="off" placeholder="Type a message…" aria-label="Message to JARVIS" required><button id="sendBtn" type="submit">Send</button></form>
