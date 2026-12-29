@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel, Field
@@ -19,7 +19,7 @@ store.initialize()
 
 app = FastAPI(
     title="JARVIS Core API",
-    version="0.3.0",
+    version="0.4.0",
     description="A staged, permission-aware personal assistant foundation.",
 )
 
@@ -43,7 +43,6 @@ app.add_middleware(
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     language: str = Field(default="en-IN", max_length=12)
-    session_id: str = Field(min_length=32, max_length=128)
 
 
 class ChatResponse(BaseModel):
@@ -57,6 +56,16 @@ class MemorySetting(BaseModel):
 
 class MemoryNote(BaseModel):
     note: str = Field(min_length=1, max_length=1000)
+
+
+def require_session(authorization: str | None = Header(default=None)) -> str:
+    """Read the session bearer token from a header, never from a URL path."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="A valid session is required.")
+    token = authorization[7:].strip()
+    if len(token) < 32 or len(token) > 128:
+        raise HTTPException(status_code=401, detail="A valid session is required.")
+    return token
 
 
 @app.get("/", include_in_schema=False)
@@ -83,67 +92,67 @@ def create_session() -> dict[str, str | bool]:
     return {"session_id": store.create_session(), "memory_enabled": False}
 
 
-@app.get("/api/sessions/{session_id}")
-def read_session(session_id: str) -> dict:
+@app.get("/api/session")
+def read_session(token: str = Depends(require_session)) -> dict:
     try:
-        return store.get_session(session_id)
+        return store.get_session(token)
     except KeyError:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
-@app.patch("/api/sessions/{session_id}/memory")
-def update_memory(session_id: str, payload: MemorySetting) -> dict[str, bool]:
+@app.patch("/api/session/memory")
+def update_memory(payload: MemorySetting, token: str = Depends(require_session)) -> dict[str, bool]:
     try:
-        store.set_memory(session_id, payload.enabled)
+        store.set_memory(token, payload.enabled)
         return {"memory_enabled": payload.enabled}
     except KeyError:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
-@app.post("/api/sessions/{session_id}/memory")
-def save_memory(session_id: str, payload: MemoryNote) -> dict[str, int]:
+@app.post("/api/session/memory")
+def save_memory(payload: MemoryNote, token: str = Depends(require_session)) -> dict[str, int]:
     try:
-        return {"memory_id": store.add_memory(session_id, payload.note.strip())}
+        return {"memory_id": store.add_memory(token, payload.note.strip())}
     except PermissionError:
         raise HTTPException(status_code=403, detail="Enable memory before saving a note.") from None
     except KeyError:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
-@app.delete("/api/sessions/{session_id}/memory/{memory_id}")
-def remove_memory(session_id: str, memory_id: int) -> dict[str, bool]:
+@app.delete("/api/session/memory/{memory_id}")
+def remove_memory(memory_id: int, token: str = Depends(require_session)) -> dict[str, bool]:
     try:
-        store.delete_memory(session_id, memory_id)
+        store.delete_memory(token, memory_id)
         return {"deleted": True}
     except KeyError:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
-@app.delete("/api/sessions/{session_id}/messages")
-def clear_messages(session_id: str) -> dict[str, bool]:
+@app.delete("/api/session/messages")
+def clear_messages(token: str = Depends(require_session)) -> dict[str, bool]:
     try:
-        store.clear_history(session_id)
+        store.clear_history(token)
         return {"cleared": True}
     except KeyError:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
-@app.delete("/api/sessions/{session_id}")
-def remove_session(session_id: str) -> dict[str, bool]:
+@app.delete("/api/session")
+def remove_session(token: str = Depends(require_session)) -> dict[str, bool]:
     try:
-        store.delete_session(session_id)
+        store.delete_session(token)
         return {"deleted": True}
     except KeyError:
         raise HTTPException(status_code=404, detail="Session not found.") from None
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat(payload: ChatRequest) -> ChatResponse:
+async def chat(payload: ChatRequest, token: str = Depends(require_session)) -> ChatResponse:
     try:
-        history, memories = store.history_for_chat(payload.session_id)
+        history, memories = store.history_for_chat(token)
         reply = await generate_reply(payload.message, payload.language, history, memories)
-        store.add_message(payload.session_id, "user", payload.message)
-        store.add_message(payload.session_id, "assistant", reply)
+        store.add_message(token, "user", payload.message)
+        store.add_message(token, "assistant", reply)
         return ChatResponse(reply=reply, mode="live")
     except ProviderNotConfigured:
         return ChatResponse(
