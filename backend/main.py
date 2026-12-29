@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel, Field
 
 from backend import store
@@ -60,7 +60,7 @@ class MemoryNote(BaseModel):
 
 
 @app.get("/", include_in_schema=False)
-def home() -> FileResponse | HTMLResponse:
+def home() -> Response:
     index_file = WEB_DIR / "index.html"
     if index_file.exists():
         return FileResponse(index_file)
