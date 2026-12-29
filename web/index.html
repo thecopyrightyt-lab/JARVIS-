@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111c">
+  <meta name="description" content="JARVIS personal assistant interface prototype">
+  <title>J.A.R.V.I.S. — Personal Assistant</title>
+  <style>
+    :root{color-scheme:dark;--bg:#050b12;--panel:#0b1824;--line:#1b5364;--cyan:#62e8f5;--blue:#3a9cb8;--muted:#8ca9b5;--text:#e4f8fb;--amber:#f5c56b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 15%,#103448 0,#07131f 38%,var(--bg) 76%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#4bd8ec22 1px,transparent 1px),linear-gradient(90deg,#4bd8ec22 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+    .shell{width:min(1120px,100%);margin:auto;padding:22px 18px 32px;position:relative}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #2b6878;padding:8px 0 18px}
+    .brand{letter-spacing:.24em;font-weight:700;color:var(--cyan);font-size:14px}.sub{color:var(--muted);font-size:11px;letter-spacing:.16em}
+    .status{display:flex;align-items:center;gap:8px;color:#a9d7dd;font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#e7b75c;box-shadow:0 0 12px #e7b75c}
+    main{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;padding-top:22px}
+    .panel{border:1px solid #205267;background:linear-gradient(145deg,#0b1b29eF,#07111beF);border-radius:18px;box-shadow:0 14px 50px #0006,inset 0 0 28px #12384a55;overflow:hidden}
+    .hero{min-height:470px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;position:relative}
+    .orb{width:min(58vw,270px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;margin:12px auto 24px;background:radial-gradient(circle,#1a6174 0,#0d2d43 36%,#081b2b 62%,transparent 70%);filter:drop-shadow(0 0 25px #32cce877)}
+    .orb:before,.orb:after{content:"";position:absolute;inset:8%;border:1px solid #66e7f4aa;border-radius:50%;box-shadow:0 0 18px #27c8e955,inset 0 0 18px #27c8e933;animation:spin 18s linear infinite}
+    .orb:after{inset:0;border-style:dashed;border-color:#3ca8c6aa;animation:spin 28s linear infinite reverse}
+    .core{width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d5ffff,#64e6f4 18%,#1689a8 52%,#07334c 75%);box-shadow:0 0 24px #63eafa,0 0 70px #1bb8d988;animation:pulse 3s ease-in-out infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(.92);filter:brightness(1.3)}}
+    h1{font-size:clamp(24px,4vw,38px);font-weight:400;letter-spacing:.16em;margin:0;text-align:center}h1 span{color:var(--cyan)}
+    .tagline{color:var(--muted);text-align:center;margin:8px 0 0}
+    .section-head{padding:17px 18px;border-bottom:1px solid #1c4658;display:flex;justify-content:space-between;align-items:center}.section-head strong{letter-spacing:.13em;font-size:12px;color:var(--cyan)}
+    .chat{height:390px;display:flex;flex-direction:column}.messages{padding:16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+    .msg{max-width:92%;padding:11px 13px;border:1px solid #22566a;border-radius:12px;background:#102838;color:#d9f1f4;white-space:pre-wrap;overflow-wrap:anywhere}
+    .msg.user{align-self:flex-end;background:#103746;border-color:#287a8c}.msg.assistant{align-self:flex-start}.msg small{display:block;color:#77b6c2;font-size:10px;letter-spacing:.12em;margin-bottom:4px}
+    .composer{display:flex;gap:8px;padding:12px;border-top:1px solid #1c4658}.composer input{min-width:0;flex:1;background:#06121c;border:1px solid #286174;border-radius:10px;padding:12px;color:var(--text);outline:none}.composer input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #62e8f522}
+    button{border:1px solid #32859a;border-radius:10px;background:linear-gradient(135deg,#16485b,#0d2a3a);color:#dffcff;padding:10px 13px;font:inherit;cursor:pointer}button:hover{border-color:var(--cyan);filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}.actions button{font-size:12px}.notice{margin:16px 18px 18px;padding:12px;border-left:3px solid var(--amber);background:#342a172b;color:#d8c69e;font-size:12px}
+    .footer{color:#668894;text-align:center;font-size:11px;padding:20px 0 0;letter-spacing:.08em}
+    @media(max-width:760px){.shell{padding:14px 12px 24px}main{grid-template-columns:1fr;gap:12px}.hero{min-height:330px}.orb{width:190px;margin:8px auto 18px}.chat{height:390px}.status{font-size:10px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header><div><div class="brand">STARK INDUSTRIES <span style="color:#789aa6">/</span> J.A.R.V.I.S.</div><div class="sub">PERSONAL ASSISTANT INTERFACE</div></div><div class="status"><i class="dot"></i><span id="connection">CORE STATUS: CHECKING</span></div></header>
+  <main>
+    <section class="panel hero" aria-label="JARVIS visualizer">
+      <div class="orb" aria-hidden="true"><div class="core"></div></div>
+      <h1><span>J</span>.A.R.V.I.S.</h1>
+      <p class="tagline">Just A Rather Very Intelligent System</p>
+      <p class="sub" style="margin-top:18px">SYSTEM INTERFACE • PROTOTYPE</p>
+    </section>
+    <section class="panel">
+      <div class="section-head"><strong>COMMUNICATION CHANNEL</strong><span class="sub">TEXT / VOICE</span></div>
+      <div class="chat"><div class="messages" id="messages" aria-live="polite"><div class="msg assistant"><small>JARVIS • SYSTEM</small>Good evening. The interface is online. I can receive messages, but the live AI brain has not yet been connected.</div></div>
+        <form class="composer" id="chatForm"><input id="messageInput" maxlength="8000" autocomplete="off" placeholder="Type a message…" aria-label="Message to JARVIS" required><button id="sendBtn" type="submit">Send</button></form>
+        <div class="actions"><button id="voiceBtn" type="button">🎙 Speak</button><button id="stopBtn" type="button">■ Stop voice</button><button id="clearBtn" type="button">Clear chat</button></div>
+      </div>
+      <div class="notice">Prototype mode: messages currently reach the project API placeholder, not a live AI model. Microphone access is browser-controlled and only starts when you press Speak.</div>
+    </section>
+  </main>
+  <div class="footer">JARVIS CORE • BUILD 0.2 • PRIVATE DATA AND API KEYS DO NOT BELONG IN THIS PUBLIC REPOSITORY</div>
+</div>
+<script>
+(() => {
+  const messages = document.getElementById('messages');
+  const form = document.getElementById('chatForm');
+  const input = document.getElementById('messageInput');
+  const send = document.getElementById('sendBtn');
+  const connection = document.getElementById('connection');
+  let recognition = null;
+
+  function addMessage(role, text) {
+    const item = document.createElement('div');
+    item.className = 'msg ' + role;
+    const label = document.createElement('small');
+    label.textContent = role === 'user' ? 'YOU' : 'JARVIS';
+    const body = document.createElement('span');
+    body.textContent = text;
+    item.append(label, body);
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  async function checkHealth() {
+    try {
+      const response = await fetch('/health');
+      if (!response.ok) throw new Error('API unavailable');
+      const data = await response.json();
+      connection.textContent = data.status === 'ok' ? 'CORE STATUS: ONLINE' : 'CORE STATUS: LIMITED';
+    } catch (_) {
+      connection.textContent = 'CORE STATUS: OFFLINE';
+    }
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || send.disabled) return;
+    addMessage('user', message);
+    input.value = '';
+    send.disabled = true;
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message, language: 'en-IN'})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Request failed');
+      addMessage('assistant', data.reply || 'The service returned an empty response.');
+      if ('speechSynthesis' in window && data.reply) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));
+      }
+    } catch (error) {
+      addMessage('assistant', 'I could not reach the JARVIS API. Please check that the backend is running and try again.');
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
+  });
+
+  document.getElementById('voiceBtn').addEventListener('click', () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      addMessage('assistant', 'Speech recognition is not supported in this browser. You can still type your message.');
+      return;
+    }
+    if (recognition) recognition.stop();
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event) => {
+      input.value = event.results[0][0].transcript;
+      input.focus();
+    };
+    recognition.onerror = () => addMessage('assistant', 'Microphone input was unavailable or permission was denied.');
+    recognition.start();
+  });
+  document.getElementById('stopBtn').addEventListener('click', () => {
+    if (recognition) recognition.stop();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    messages.replaceChildren();
+    addMessage('assistant', 'Conversation cleared from this page.');
+  });
+  checkHealth();
+})();
+</script>
+</body>
+</html>
