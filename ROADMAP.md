@@ -1,5 +1,7 @@
 # PROJECT JARVIS — Roadmap
 
+This roadmap separates prototype functionality from production readiness. A feature is complete only after implementation and tests are verified.
+
 ## Foundation
 - [x] Establish GitHub repository and version control
 - [x] Add FastAPI service, health endpoint, and safe configuration template
@@ -10,10 +12,18 @@
 - [x] Implement server-side OpenAI chat-completions adapter
 - [x] Add request timeout and safe upstream error handling
 - [ ] Configure provider credentials in a private server environment
-- [ ] Add authentication, per-user isolation, rate limits, and usage budgets
 - [x] Add prototype session history with bounded context
 - [ ] Add streaming responses and robust retry policy
-- [ ] Add speech-to-text and text-to-speech improvements for English (India) and Hindi
+- [ ] Improve language selection and speech experience for English (India) and Hindi
+
+## Identity, privacy, and reliability — release blockers
+- [ ] Add real authentication and account-scoped authorization
+- [ ] Remove bearer credentials from URL paths and use secure authorization transport
+- [ ] Add distributed rate limits, abuse protection, and per-account usage budgets
+- [ ] Add production database persistence, backups, retention, and recovery tests
+- [ ] Add authenticated memory, export, and account-level deletion controls
+- [ ] Add monitoring, operational alerts, and dependency/security scanning
+- [ ] Enforce HTTPS and strict production CORS allowlist
 
 ## Memory and autonomy
 - [x] Add prototype opt-in memory notes with inspect/delete controls
@@ -23,13 +33,18 @@
 - [ ] Add auditable action history and cancellation where possible
 
 ## Device clients
-- [ ] Build Android client and evaluate a battery-conscious wake-word approach
+- [ ] Build native Android client and evaluate a battery-conscious wake-word approach
 - [ ] Build Windows client and approved operating-system integrations
 - [ ] Add smart-home integrations only through explicitly authorized services
 
 ## Release readiness
-- [ ] Security review, dependency review, and secret scanning
-- [ ] Strict production CORS allowlist and HTTPS
-- [ ] Deployment, monitoring, backups, and recovery plan
+- [ ] Complete threat model and security review
+- [ ] Verify automated tests and dependency checks
+- [ ] Configure private provider credentials and usage limits
+- [ ] Verify production database, backups, monitoring, and recovery
+- [ ] Deploy a restricted preview and complete end-to-end testing
+- [ ] Approve public production release only after all release blockers pass
 
-The current session token is a bearer credential stored in browser local storage. This prototype has no user authentication and is not safe for sensitive data or public paid-API deployment. Add authentication, abuse controls, and a security review before production. Do not mark a milestone complete until implementation and tests have been verified. The repository is public; keep credentials and personal data out of Git.
+## Current release decision
+
+**Not ready to deploy publicly.** The current session token is a bearer credential stored in browser local storage and passed in URL paths. There is no real user authentication, production-grade authorization, distributed rate limiting, or production persistence. Keep the API key out of the public repository and do not deploy the current prototype as a public paid-API service.
