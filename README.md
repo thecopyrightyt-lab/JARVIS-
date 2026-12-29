@@ -9,7 +9,7 @@ A personal AI assistant inspired by the helpful, conversational interface of JAR
 - Responsive, dark holographic web interface designed to work on mobile screens.
 - FastAPI backend with health and chat endpoints.
 - Server-side OpenAI chat-completions adapter. The provider is active only when `OPENAI_API_KEY` is configured privately on the server.
-- Random session credentials whose hashes are stored in SQLite.
+- Email/password registration and login with salted PBKDF2 password hashing.\n- Server-issued HttpOnly session cookies; only session-token hashes are stored in SQLite.\n- Google OpenID Connect sign-in routes, pending private OAuth credentials and callback configuration.\n- Account-linked conversations and opt-in memory, with account isolation tests.
 - Bounded recent conversation history.
 - Explicitly opt-in memory notes with inspect, disable, and delete controls.
 - Browser speech recognition and speech synthesis where supported and permitted by the browser.
@@ -43,7 +43,7 @@ Set `OPENAI_API_KEY` as a server-side environment variable. Optionally set `OPEN
 
 - Memory is off by default. Notes are saved only after the user enables memory and explicitly submits a note.
 - Disabling memory clears saved notes for that session.
-- Users can inspect and delete session data from the prototype interface.
+- Signed-in users can inspect and delete their current account session data from the interface. Account-wide deletion and export are not yet implemented.
 - External side effects are not implemented. Future actions must use explicit, scoped permission and confirmation.
 - Browser speech features depend on browser support and user permission; no always-on microphone is implemented.
 
