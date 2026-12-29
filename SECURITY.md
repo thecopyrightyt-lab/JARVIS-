@@ -1,25 +1,36 @@
 # Security Policy
 
-## Supported development state
+## Project status
 
-JARVIS is an early-stage prototype. It is not ready for public production use and must not be trusted with unattended device control, financial activity, account changes, or sensitive personal data.
+JARVIS is an early-stage development prototype. It is **not ready for public production use** and must not be trusted with unattended device control, financial activity, account changes, or sensitive personal data.
 
 ## Reporting a vulnerability
 
 Please do not publish credentials, private user data, or exploit details in public issues. Contact the repository owner privately through GitHub's available security contact methods.
 
-## Security requirements before production
+## Current security limitations
 
-- Keep API keys and tokens in server-side environment variables or a managed secret store.
-- Never commit .env files, credentials, session cookies, or personal data.
-- Add authentication and per-user authorization before exposing private conversations.
-- Apply request limits, timeouts, input validation, and safe error handling.
-- Restrict CORS to the actual deployed frontend origin.
-- Require explicit confirmation for consequential external actions.
-- Log action metadata without storing secrets or unnecessary message content.
-- Provide user controls to inspect, export, and delete stored memory.
-- Review dependencies and run automated security checks before release.
+- There is no user login or verified account identity.
+- Session tokens are bearer credentials stored in browser local storage and currently included in API URL paths. URL paths can appear in logs and browser history.
+- Session possession is the only access control for the prototype's conversation and memory endpoints.
+- There is no production-grade rate limiting, abuse detection, per-user usage budget, or account recovery.
+- SQLite is suitable for local development but has not been configured with production persistence, backups, or recovery.
+- Production HTTPS, strict deployment CORS, monitoring, and operational alerting are not yet configured.
 
-## Current limitations
+Do not expose a paid AI provider key through a public deployment until these issues have been addressed and reviewed.
 
-The current chat route is a placeholder and does not call an AI provider. Browser speech features depend on browser support and user-granted microphone permission. No background microphone listening or device control is implemented.
+## Requirements before public release
+
+- Add real authentication and server-enforced per-account authorization.
+- Move session credentials out of URL paths; use secure, appropriately scoped authorization headers/cookies.
+- Add rate limits, abuse controls, request-size limits, and per-account usage budgets.
+- Add production database persistence, backups, retention controls, and tested recovery.
+- Keep API keys in a managed secret store or server-side environment variables.
+- Restrict CORS to the actual deployed frontend origin and enforce HTTPS.
+- Require explicit confirmation for consequential external actions; maintain an auditable action history and cancellation where possible.
+- Provide user controls to inspect, export, and delete account data.
+- Review dependencies, run automated security checks, and complete a security review before release.
+
+## Secret handling
+
+Never commit `.env` files, credentials, session cookies, access tokens, private user data, or production database files. If a secret is accidentally committed, revoke and rotate it; deleting the commit alone is not sufficient.
