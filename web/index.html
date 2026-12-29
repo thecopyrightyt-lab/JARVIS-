@@ -21,6 +21,23 @@
     .orb:before,.orb:after{content:"";position:absolute;inset:8%;border:1px solid #66e7f4aa;border-radius:50%;box-shadow:0 0 18px #27c8e955,inset 0 0 18px #27c8e933;animation:spin 18s linear infinite}
     .orb:after{inset:0;border-style:dashed;border-color:#3ca8c6aa;animation:spin 28s linear infinite reverse}
     .core{width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d5ffff,#64e6f4 18%,#1689a8 52%,#07334c 75%);box-shadow:0 0 24px #63eafa,0 0 70px #1bb8d988;animation:pulse 3s ease-in-out infinite}
+    .character-wrap{width:min(70vw,330px);height:330px;position:relative;display:grid;place-items:center;margin:0 auto 16px}
+    .character-frame{width:100%;height:100%;position:relative;display:grid;place-items:center;border-radius:48% 48% 24% 24%;overflow:hidden;border:1px solid #58dced77;background:radial-gradient(ellipse at 50% 35%,#1a566b 0,#0a2132 62%,#06111b 100%);box-shadow:0 0 35px #28cde533,inset 0 0 35px #38d9ee22}
+    .character-frame img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 15px #48dff055);animation:character-idle 4s ease-in-out infinite}
+    .character-frame.no-image:after{content:attr(data-fallback);font-size:84px;letter-spacing:.08em;color:#9cf7ff;text-shadow:0 0 28px #42dfffa8}
+    .character-frame.speaking img{animation:character-talk .34s ease-in-out infinite alternate}
+    .character-frame.speaking{box-shadow:0 0 42px #45e9ff88,inset 0 0 45px #38d9ee33}
+    .character-frame.thinking img{filter:drop-shadow(0 0 22px #8c9dff88);animation:character-think 1.2s ease-in-out infinite}
+    .character-frame.empathy img{filter:drop-shadow(0 0 24px #ff9cc588)}
+    .character-frame .scanline{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,#65eaff18 50%,transparent 52%);background-size:100% 8px;mix-blend-mode:screen}
+    .character-controls{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+    .character-controls button{font-size:12px;min-width:108px}
+    .character-controls button[aria-pressed="true"]{border-color:var(--cyan);background:#176078;box-shadow:0 0 18px #38d9ee44}
+    .character-caption{font-size:11px;color:var(--muted);text-align:center;letter-spacing:.12em;margin:0 0 8px}
+    @keyframes character-idle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.008)}}
+    @keyframes character-talk{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-2px) scaleY(1.012)}}
+    @keyframes character-think{50%{transform:translateY(-5px) rotate(-.5deg)}}
+
     @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(.92);filter:brightness(1.3)}}
     h1{font-size:clamp(24px,4vw,38px);font-weight:400;letter-spacing:.16em;margin:0;text-align:center}h1 span{color:var(--cyan)}
     .tagline{color:var(--muted);text-align:center;margin:8px 0 0}
@@ -33,7 +50,7 @@
     .actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}.actions button{font-size:12px}.notice{margin:16px 18px 18px;padding:12px;border-left:3px solid var(--amber);background:#342a172b;color:#d8c69e;font-size:12px}
     .auth-panel{padding:16px;border-bottom:1px solid #1c4658}.auth-panel h2{margin:0;color:var(--cyan);font-size:16px;letter-spacing:.08em}.auth-panel p{color:var(--muted);font-size:12px}.auth-panel form{display:grid;gap:9px}.auth-panel input{width:100%;background:#06121c;border:1px solid #286174;border-radius:10px;padding:12px;color:var(--text)}.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.auth-actions button,#accountBar button{font-size:12px}#accountBar{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;color:var(--cyan);font-size:12px}#accountBar[hidden]{display:none}.auth-error{color:#ff9b9b!important;min-height:16px}#chatForm:has(input:disabled){opacity:.55}
     .footer{color:#668894;text-align:center;font-size:11px;padding:20px 0 0;letter-spacing:.08em}
-    @media(max-width:760px){.shell{padding:14px 12px 24px}main{grid-template-columns:1fr;gap:12px}.hero{min-height:330px}.orb{width:190px;margin:8px auto 18px}.chat{height:390px}.status{font-size:10px}}
+    @media(max-width:760px){.shell{padding:14px 12px 24px}main{grid-template-columns:1fr;gap:12px}.hero{min-height:420px}.character-wrap{width:250px;height:260px}.chat{height:390px}.status{font-size:10px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
   </style>
 </head>
@@ -42,7 +59,18 @@
   <header><div><div class="brand">STARK INDUSTRIES <span style="color:#789aa6">/</span> J.A.R.V.I.S.</div><div class="sub">PERSONAL ASSISTANT INTERFACE</div></div><div class="status"><i class="dot"></i><span id="connection">CORE STATUS: CHECKING</span></div></header>
   <main>
     <section class="panel hero" aria-label="JARVIS visualizer">
-      <div class="orb" aria-hidden="true"><div class="core"></div></div>
+      <div class="character-wrap">
+        <div class="character-frame no-image" id="characterFrame" data-fallback="J">
+          <img id="characterImage" alt="Selected JARVIS AI character" hidden>
+          <div class="scanline"></div>
+        </div>
+      </div>
+      <p class="character-caption" id="characterCaption">CHOOSE YOUR JARVIS COMPANION</p>
+      <div class="character-controls" role="group" aria-label="Choose JARVIS character">
+        <button type="button" id="maleCharacter" aria-pressed="false">♂ Male JARVIS</button>
+        <button type="button" id="femaleCharacter" aria-pressed="false">♀ Female JARVIS</button>
+      </div>
+      <p class="sub" id="characterStatus">CHARACTER • NOT SELECTED</p>
       <h1><span>J</span>.A.R.V.I.S.</h1>
       <p class="tagline">Just A Rather Very Intelligent System</p>
       <p class="sub" style="margin-top:18px">SYSTEM INTERFACE • PROTOTYPE</p>
@@ -74,7 +102,26 @@
 (() => {
  const $=id=>document.getElementById(id);
  const messages=$('messages'),form=$('chatForm'),input=$('messageInput'),send=$('sendBtn'),connection=$('connection');
- let recognition=null,memoryEnabled=false,authMode='login',authenticated=false;
+ const characterFrame=$('characterFrame'),characterImage=$('characterImage');
+ let recognition=null,memoryEnabled=false,authMode='login',authenticated=false,selectedCharacter=localStorage.getItem('jarvis-character')||'';
+ const characterAssets={male:'assets/jarvis-male.png',female:'assets/jarvis-female.png'};
+ function setCharacter(kind){
+   if(!['male','female'].includes(kind))return;
+   selectedCharacter=kind;localStorage.setItem('jarvis-character',kind);
+   characterImage.src=characterAssets[kind];characterImage.hidden=false;
+   characterFrame.classList.remove('no-image','speaking','thinking','empathy');
+   characterFrame.dataset.fallback=kind==='male'?'J':'A';
+   $('maleCharacter').setAttribute('aria-pressed',String(kind==='male'));
+   $('femaleCharacter').setAttribute('aria-pressed',String(kind==='female'));
+   $('characterCaption').textContent=kind==='male'?'MALE JARVIS • SELECTED':'FEMALE JARVIS • SELECTED';
+   $('characterStatus').textContent=kind==='male'?'CHARACTER • MALE':'CHARACTER • FEMALE';
+   characterImage.onerror=()=>{characterImage.hidden=true;characterFrame.classList.add('no-image');$('characterStatus').textContent='CHARACTER ART FILE NOT INSTALLED';};
+   characterImage.onload=()=>{characterImage.hidden=false;characterFrame.classList.remove('no-image');};
+ }
+ function setCharacterState(state){
+   characterFrame.classList.remove('speaking','thinking','empathy');
+   if(state==='speaking'||state==='thinking'||state==='empathy')characterFrame.classList.add(state);
+ }
  function addMessage(role,text){const item=document.createElement('div');item.className='msg '+role;const label=document.createElement('small');label.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('span');body.textContent=text;item.append(label,body);messages.appendChild(item);messages.scrollTop=messages.scrollHeight;}
  function setAuth(on,email=''){authenticated=on;$('authPanel').hidden=on;$('accountBar').hidden=!on;$('accountEmail').textContent=email;$('chatForm').querySelector('input').disabled=!on;send.disabled=!on;document.querySelectorAll('.actions button').forEach(b=>b.disabled=!on);}
  async function request(path,options={}){const response=await fetch(path,{...options,credentials:'same-origin',headers:{...(options.headers||{})}});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.detail||'Request failed');return data;}
@@ -84,9 +131,12 @@
  $('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authError').textContent='';const button=$('authSubmit');button.disabled=true;try{const data=await request('/api/auth/'+authMode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('authEmail').value.trim(),password:$('authPassword').value})});await loadSession();$('authPassword').value='';messages.replaceChildren();addMessage('assistant',authMode==='register'?'Your private JARVIS account is ready. How may I help?':'Welcome back. I am online and ready.');}catch(err){$('authError').textContent=err.message;}finally{button.disabled=false;}});
  $('googleSignIn').addEventListener('click',()=>{window.location.href='/api/auth/google';});
  $('logoutBtn').addEventListener('click',async()=>{try{await request('/api/auth/logout',{method:'POST'});}catch(_){}setAuth(false);messages.replaceChildren();addMessage('assistant','You have signed out securely.');});
- form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||send.disabled||!authenticated)return;addMessage('user',message);input.value='';send.disabled=true;try{const data=await request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,language:'en-IN'})});addMessage('assistant',data.reply||'The service returned an empty response.');if('speechSynthesis'in window&&data.reply){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));}}catch(err){addMessage('assistant',err.message||'I could not reach the JARVIS API.');}finally{send.disabled=false;input.focus();}});
+ form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||send.disabled||!authenticated)return;addMessage('user',message);input.value='';send.disabled=true;setCharacterState('thinking');try{const data=await request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,language:'en-IN'})});const reply=data.reply||'The service returned an empty response.';addMessage('assistant',reply);if(/sorry|understand|difficult|upset|worried|congratulat|happy to help|here for you/i.test(reply))setCharacterState('empathy');if('speechSynthesis'in window&&data.reply){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(reply);utterance.onstart=()=>setCharacterState('speaking');utterance.onend=()=>setCharacterState('');utterance.onerror=()=>setCharacterState('');speechSynthesis.speak(utterance);}}catch(err){addMessage('assistant',err.message||'I could not reach the JARVIS API.');setCharacterState('');}finally{send.disabled=false;input.focus();}});
  $('voiceBtn').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){addMessage('assistant','Speech recognition is not supported in this browser. You can still type.');return;}if(recognition)recognition.stop();recognition=new SR();recognition.lang='en-IN';recognition.interimResults=false;recognition.onresult=e=>{input.value=e.results[0][0].transcript;input.focus();};recognition.onerror=()=>addMessage('assistant','Microphone input was unavailable or permission was denied.');recognition.start();});
- $('stopBtn').addEventListener('click',()=>{if(recognition)recognition.stop();if('speechSynthesis'in window)speechSynthesis.cancel();});
+ $('stopBtn').addEventListener('click',()=>{if(recognition)recognition.stop();if('speechSynthesis'in window)speechSynthesis.cancel();setCharacterState('');});
+ $('maleCharacter').addEventListener('click',()=>setCharacter('male'));
+ $('femaleCharacter').addEventListener('click',()=>setCharacter('female'));
+ if(selectedCharacter)setCharacter(selectedCharacter);
  $('clearBtn').addEventListener('click',async()=>{try{await request('/api/session/messages',{method:'DELETE'});messages.replaceChildren();addMessage('assistant','Conversation history cleared. Saved memory notes were kept.');}catch(err){addMessage('assistant',err.message);}});
  $('memoryBtn').addEventListener('click',async()=>{try{const next=!memoryEnabled;await request('/api/session/memory',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:next})});memoryEnabled=next;$('memoryBtn').textContent=memoryEnabled?'Disable memory':'Enable memory';addMessage('assistant',memoryEnabled?'Persistent memory is enabled. I will only save notes when you explicitly ask.':'Persistent memory is disabled and saved notes were cleared.');}catch(err){addMessage('assistant',err.message);}});
  $('saveMemoryBtn').addEventListener('click',async()=>{if(!memoryEnabled){addMessage('assistant','Enable memory first.');return;}const note=prompt('What should JARVIS remember? Do not enter passwords or secrets.');if(!note||!note.trim())return;try{await request('/api/session/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:note.trim()})});addMessage('assistant','Your note was saved to your account memory.');}catch(err){addMessage('assistant',err.message);}});
