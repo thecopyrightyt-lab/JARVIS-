@@ -11,12 +11,13 @@
 - [x] Add request timeout and safe upstream error handling
 - [ ] Configure provider credentials in a private server environment
 - [ ] Add authentication, per-user isolation, rate limits, and usage budgets
-- [ ] Add conversation/session history
+- [x] Add prototype session history with bounded context
 - [ ] Add streaming responses and robust retry policy
 - [ ] Add speech-to-text and text-to-speech improvements for English (India) and Hindi
 
 ## Memory and autonomy
-- [ ] Add opt-in persistent memory with inspect/export/delete controls
+- [x] Add prototype opt-in memory notes with inspect/delete controls
+- [ ] Add authenticated, account-scoped memory and export controls
 - [ ] Add task planner with scoped permissions
 - [ ] Require confirmation for external side effects
 - [ ] Add auditable action history and cancellation where possible
@@ -31,4 +32,4 @@
 - [ ] Strict production CORS allowlist and HTTPS
 - [ ] Deployment, monitoring, backups, and recovery plan
 
-Do not mark a milestone complete until its implementation and tests have been verified. The repository is public; keep credentials and personal data out of Git.
+The current session token is a bearer credential stored in browser local storage. This prototype has no user authentication and is not safe for sensitive data or public paid-API deployment. Add authentication, abuse controls, and a security review before production. Do not mark a milestone complete until implementation and tests have been verified. The repository is public; keep credentials and personal data out of Git.
